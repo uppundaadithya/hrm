@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - HRMS</title>
+    <style>
+        :root {
+            --accent: #3466f3;
+            --accent-2: #6b8cff;
+            --muted: #6b7280;
+            --bg: #f7f9fc;
+            --card-bg: #ffffff;
+            --radius: 12px;
+            --shadow: 0 10px 30px rgba(29,41,80,0.06);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            margin: 0;
+            background: var(--bg);
+            color: #222
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            min-height: 100vh;
+            padding: 24px
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 6px 18px rgba(22, 33, 62, 0.06)
+        }
+
+        .sidebar h2 {
+            margin: 0 0 12px;
+            font-size: 18px
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .option {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .option:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(90deg, #f8fbff, #fff);
+            border-color: rgba(52,102,243,0.12)
+        }
+
+        .option.active {
+            background: linear-gradient(90deg, var(--accent), #4b7bff);
+            color: #fff;
+            border-color: transparent
+        }
+
+        .option .icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: linear-gradient(180deg,#eef4ff, #ffffff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--accent);
+            box-shadow: 0 10px 30px rgba(52,102,243,0.06)
+        }
+
+        .option.active .icon {
+            background: rgba(255, 255, 255, 0.18)
+        }
+
+        /* Main content */
+        .content {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 22px;
+            box-shadow: var(--shadow)
+        }
+        .app-title { font-weight:700; font-size:20px }
+        .searchbar input { padding:8px 12px; border-radius:12px; border:1px solid #edf0fa; min-width:300px }
+        .metric { padding:10px 14px; background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; border-radius:10px; font-weight:700 }
+
+        .intro {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 18px
+        }
+
+        .card {
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #f0f0f0;
+            background: #fff
+        }
+
+        /* Table for details */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #eee;
+            text-align: left
+        }
+
+        th {
+            background: #f5f7fb;
+            color: #333;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: .4px;
+        }
+
+        /* person details and links */
+        .person-link {
+            text-decoration: none;
+            font-weight: 600;
+            display:inline-block; 
+        }
+.btn{ padding: 8px 12px; background: linear-gradient(90deg,#6b8cff,#7a78f2); color:white; border:none; border-radius:8px; cursor:pointer; min-width:82px }
+        .person-btn { padding:8px 10px; border-radius: 8px; border: none; background: linear-gradient(90deg,#5f7cff, #6f8bff); color: white; cursor: pointer; }
+    
+        .person-card {
+            padding: 18px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            box-shadow: 0 14px 40px rgba(22, 33, 62, 0.08)
+        }
+        .selected-row { background: rgba(52,102,243,0.08); transition: background .22s }
+        /* Modal overlay */
+        #modal-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(13, 18, 30, 0.45); z-index: 60; opacity:0; transition: opacity .2s }
+        #modal-overlay.active { display:flex; opacity:1 }
+        #modal { min-width: 320px; max-width: 820px; background: var(--card-bg); border-radius: 14px; padding: 18px; box-shadow: 0 20px 40px rgba(19,24,46,0.3); transform: translateY(-8px); transition: transform .22s }
+        #modal-overlay.active #modal { transform: translateY(0) }
+        #modal .close { float: right; background: transparent; border: none; font-size:18px; color: #333; cursor:pointer }
+
+        .close-person {
+            float: right;
+            border: none;
+            background: transparent;
+            font-size: 20px;
+            cursor: pointer;
+            color: #000000
+        }
+
+        /* Responsive */
+        @media (max-width:780px) {
+            .container {
+                flex-direction: column;
+                padding: 10px
+            }
+
+            .sidebar {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap
+            }
+
+            
+            .options {
+                flex-direction: row;
+                width: 100%;
+                gap: 8px
+            }
+
+            .option {
+                flex: 1
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h2>Faculty Categories</h2>
+            <div class="options" role="list">
+           
+                <div role="listitem" class="option" data-role="non-teaching" tabindex="0">
+                    <div class="icon">T</div>
+                    <div>
+                        <div style="font-weight:600">Teaching Faculty</div>
+                        <div style="font-size:12px;color:var(--muted)">Administrative & support staff</div>
+                    </div>
+                </div>
+                     <div role="listitem" class="option" data-role="teaching" tabindex="0">
+                    <div class="icon">N</div>
+                    <div>
+                        <div style="font-weight:600">Non - Teaching Faculty</div>
+                        <div style="font-size:12px;color:var(--muted)">Professors and lecturers</div>
+                    </div>
+                </div>
+                
+            </div>
+           
+        </aside>
+
+        <main class="content">
+            <div class="intro">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="app-title"><h1 style="margin:0;font-size:20px">HRMS Dashboard</h1></div>
+                    <div class="searchbar"><input id="search" type="search" placeholder="Search by name or department..." /></div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <div class="metric" id="count-metric">0</div>
+                    <button class="btn" id="clear-selection">Clear</button>
+                </div>
+            </div>
+
+            <section id="details">
+                <!-- container where a selected person's details will appear -->
+                <div id="person-detail"></div>
+                <div class="card">
+                    <div style="font-size:16px;font-weight:600">Overview</div>
+                    <div style="margin-top:8px;color:var(--muted)">No category selected. Select an option on the left to
+                        see details for Teaching or Non-Teaching faculty.</div>
+                </div>
+            </section>
+            <!-- Modal overlay for person details (improved UI) -->
+            <div id="modal-overlay" aria-hidden="true">
+                <div id="modal" role="dialog" aria-modal="true">
+                    <button class="close" id="modal-close">✕</button>
+                    <div id="modal-content"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // we will fetch faculty data from the backend API
+        let data = {
+            teaching: [],
+            'non-teaching': []
+        }
+
+        // mapping of role -> collectionName discovered at runtime
+        const collectionMap = {
+            teaching: null,
+            'non-teaching': null
+        }
+
+        const options = document.querySelectorAll('.option')
+        const details = document.getElementById('details')
+
+        function renderOverview(cardText) {
+            details.innerHTML = `<div id="person-detail"></div><div class="card"><div style="font-size:16px;font-weight:600">${cardText}</div></div>`
+        }
+
+        function renderTable(rows, title, role) {
+            if (!rows || rows.length === 0) {
+                renderOverview('No records found for ' + title)
+                return
+            }
+            // show only ID and Name in the table; the ID will be 'facultyId' if available, otherwise raw._id or other heuristics
+            const headings = ['ID', 'Name']
+            let thead = '<thead><tr>' + headings.map(h => '<th>' + h + '</th>').join('') + '</tr></thead>'
+                        const tbody = rows.map((r, i) => {
+                            const idVal = r.facultyId || (r.raw && (r.raw._id || r.raw['Faculty ID'] || r.raw.FacultyID)) || (r._id || '')
+                            const nameVal = r.name || (r.raw && (r.raw.Name || r.raw['Name'] || r.raw.name)) || ''
+                            const idCell = '<td>' + (idVal ? idVal : '') + '</td>'
+                            const nameCell = '<td><button class="person-btn person-link" data-role="' + role + '" data-index="' + i + '">' + (nameVal ? nameVal : '') + '</button></td>'
+                            return '<tr data-row-index="' + i + '">' + idCell + nameCell + '</tr>'
+                        }).join('\n')
+            let html = '<div id="person-detail"></div><div class="card"><div style="font-size:16px;font-weight:600">' + title + '</div><div style="margin-top:10px;overflow:auto"><table id="faculty-table">' + thead + '<tbody>' + tbody + '</tbody></table></div></div>'
+            details.innerHTML = html
+            // update visible count and filter
+            try { if (typeof applyFilter === 'function') applyFilter(); else updateCount(); } catch(e){}
+            // clear any previously shown person details when switching table
+            const personDetail = document.getElementById('person-detail')
+            if (personDetail) personDetail.innerHTML = ''
+        }
+
+        async function handleSelection(role) {
+            // update visual states
+            options.forEach(o => o.classList.toggle('active', o.getAttribute('data-role') === role))
+            // If we don't have local cached data, fetch from API
+            if (!data[role] || data[role].length === 0) {
+                try {
+                    // If the HTML is opened via file:// or not hosted on the same origin, default to localhost:5000
+                    const baseUrl = (location.protocol === 'file:') ? 'http://localhost:5000' : ''
+                    // prefer collection-based fetch if we have a mapping
+                    const collectionName = collectionMap[role]
+                    const res = await fetch(`${baseUrl}/api/faculty?${collectionName ? 'collection=' + encodeURIComponent(collectionName) : 'role=' + encodeURIComponent(role)}`)
+                    if (res.ok) {
+                        const json = await res.json()
+                        // store in local cache
+                        data[role] = json
+                    } else {
+                        console.error('Failed to fetch data from API', res.status)
+                    }
+                } catch (err) {
+                    console.error('Error fetching data:', err)
+                }
+            }
+            // render selected data
+            if (role === 'teaching') {
+                renderTable(data[role], 'Teaching Faculty Details', role)
+            } else if (role === 'non-teaching') {
+                renderTable(data[role], 'Non-Teaching Faculty Details', role)
+            } else {
+                renderOverview('Choose a faculty category')
+            }
+
+        }
+
+        // attach event listeners
+        options.forEach(el => {
+            el.addEventListener('click', e => handleSelection(el.getAttribute('data-role')))
+            el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') handleSelection(el.getAttribute('data-role')) })
+        })
+
+        // event delegation: capture clicks on person names in the details table
+        details.addEventListener('click', e => {
+            const link = e.target.closest('.person-link')
+            if (!link) return
+            e.preventDefault()
+            const role = link.dataset.role
+            const idx = parseInt(link.dataset.index, 10)
+            const user = data[role] && data[role][idx]
+            if (!user) return
+            // open details in new tab by default
+            const uid = user.facultyId || (user.raw && (user.raw._id || user.raw['Faculty ID'] || user.raw.FacultyID)) || (user._id || '')
+            const collectionName = collectionMap[role]
+            const targetUrl = 'faculty.html?uid=' + encodeURIComponent(uid) + (collectionName ? '&collection=' + encodeURIComponent(collectionName) : '')
+            // If Shift is pressed, open modal instead
+            if (e.shiftKey) showPersonDetails(user, idx)
+            else window.open(targetUrl, '_blank')
+        })
+
+        // function to render a person details card
+        function showPersonDetails(person, rowIndex) {
+            const personDetail = document.getElementById('person-detail')
+            if (!personDetail) return
+            // remove any existing person-card elements (so only one person-card exists at a time)
+            document.querySelectorAll('.person-card').forEach(el => el.remove())
+            let html = '<div class="card person-card">'
+            html += '<button class="close-person" aria-label="Close details" style="float:right; border: none; background: transparent; font-size:20px; cursor: pointer">&times;</button>'
+            html += '<div style="font-size:16px;font-weight:600">' + (person.name || '-') + '</div>'
+            const personIdVal = person.facultyId || (person.raw && (person.raw._id || person.raw['Faculty ID'] || person.raw.FacultyID)) || ''
+            if (personIdVal) html += '<div style="margin-top:8px;color:var(--muted)"><strong>Faculty ID:</strong> ' + personIdVal + '</div>'
+            if (person.role) html += '<div style="margin-top:8px;color:var(--muted)"><strong>Role:</strong> ' + person.role + '</div>'
+            if (person.department) html += '<div style="color:var(--muted)"><strong>Department:</strong> ' + person.department + '</div>'
+            if (person.email) html += '<div style="color:var(--muted)"><strong>Email:</strong> ' + person.email + '</div>'
+            try {
+                const activeRole = document.querySelector('.option.active') && document.querySelector('.option.active').getAttribute('data-role')
+                const collectionName = activeRole ? collectionMap[activeRole] : null
+                const uid2 = person.facultyId || (person.raw && (person.raw._id || person.raw['Faculty ID'] || person.raw.FacultyID)) || (person._id || '')
+                const openUrl2 = 'faculty.html?uid=' + encodeURIComponent(uid2) + (collectionName ? '&collection=' + encodeURIComponent(collectionName) : '')
+                html += '<div style="margin-top:12px"><a class="btn" href="' + openUrl2 + '" target="_blank">Open in new tab</a></div>'
+            } catch (err) {}
+            html += '</div>'
+            personDetail.innerHTML = html
+            // show modal overlay
+            try {
+                const overlay = document.getElementById('modal-overlay')
+                if (overlay) {
+                    document.getElementById('modal-content').innerHTML = html
+                    overlay.classList.add('active')
+                    overlay.setAttribute('aria-hidden', 'false')
+                    document.body.style.overflow = 'hidden'
+                }
+            } catch (err) {
+                console.error('Failed to show modal', err)
+            }
+            // hide all other rows except the one clicked
+            try {
+                const table = document.getElementById('faculty-table')
+                if (table) {
+                    table.querySelectorAll('tbody tr').forEach(r => {
+                        const isSelected = (r.dataset.rowIndex === (rowIndex + ''))
+                        r.style.display = (isSelected ? '' : 'none')
+                        r.classList.toggle('selected-row', isSelected)
+                    })
+                }
+            } catch (err) {
+                console.error('Failed to hide other rows', err)
+            }
+        }
+
+        // close person details on click
+        document.addEventListener('click', e => {
+            if (e.target.classList && e.target.classList.contains('close-person')) {
+                const personDetail = document.getElementById('person-detail')
+                if (personDetail) personDetail.innerHTML = ''
+                // restore table rows
+                try {
+                    const table = document.getElementById('faculty-table')
+                    if (table) table.querySelectorAll('tbody tr').forEach(r => { r.style.display = ''; r.classList.remove('selected-row') })
+                } catch (err) {}
+                try { closeModal() } catch(e){}
+            }
+        })
+
+        // close person details with ESC
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                const personDetail = document.getElementById('person-detail')
+                if (personDetail) personDetail.innerHTML = ''
+                // restore table rows
+                try {
+                    const table = document.getElementById('faculty-table')
+                    if (table) table.querySelectorAll('tbody tr').forEach(r => { r.style.display = ''; r.classList.remove('selected-row') })
+                } catch (err) {}
+                // close overlay if open
+                try { closeModal() } catch(e){}
+            }
+        })
+
+        // Modal/overlay close helper and events
+        function closeModal(){
+            try{
+                const overlay = document.getElementById('modal-overlay')
+                if (overlay) { overlay.classList.remove('active'); overlay.setAttribute('aria-hidden','true') }
+                document.body.style.overflow = ''
+                const table = document.getElementById('faculty-table')
+                if (table) table.querySelectorAll('tbody tr').forEach(r => { r.style.display = ''; r.classList.remove('selected-row') })
+            }catch(e){console.error(e)}
+        }
+        const overlayEl = document.getElementById('modal-overlay')
+        const closeBtn = document.getElementById('modal-close')
+        if (closeBtn) closeBtn.addEventListener('click', closeModal)
+        if (overlayEl) overlayEl.addEventListener('click', e => { if (e.target === overlayEl) closeModal() })
+
+        // Search filtering and controls (UI polish)
+        const searchInput = document.getElementById('search')
+        const countMetric = document.getElementById('count-metric')
+        const clearSelection = document.getElementById('clear-selection')
+        function updateCount() {
+            try {
+                const rows = document.querySelectorAll('#faculty-table tbody tr')
+                const visible = Array.from(rows).filter(r => r.style.display !== 'none')
+                if (countMetric) countMetric.textContent = visible.length
+            } catch (err) {}
+        }
+        function applyFilter() {
+            const v = (searchInput && searchInput.value || '').toLowerCase().trim()
+            try {
+                const rows = document.querySelectorAll('#faculty-table tbody tr')
+                Array.from(rows).forEach(r => {
+                    const idx = parseInt(r.dataset.rowIndex, 10)
+                    const activeOption = document.querySelector('.option.active')
+                    const role = activeOption && activeOption.getAttribute('data-role')
+                    const rec = data[role] && data[role][idx]
+                    if (!rec) { r.style.display = 'none'; return }
+                    const name = (rec.name || (rec.raw && (rec.raw.Name || rec.raw.name)) || '').toString().toLowerCase()
+                    const dept = (rec.department || (rec.raw && (rec.raw.Department || rec.raw.dept)) || '').toString().toLowerCase()
+                    const match = !v || name.includes(v) || dept.includes(v)
+                    r.style.display = (match ? '' : 'none')
+                })
+            } catch (err) {}
+            updateCount()
+        }
+        if (searchInput) searchInput.addEventListener('input', applyFilter)
+        if (clearSelection) clearSelection.addEventListener('click', e => {
+            if (searchInput) { searchInput.value = ''; applyFilter() }
+            closeModal()
+        })
+
+        // On load: fetch collection mapping and optional default behavior
+        async function initCollections() {
+            try {
+                const baseUrl = (location.protocol === 'file:') ? 'http://localhost:5000' : ''
+                const res = await fetch(`${baseUrl}/api/collections`)
+                if (!res.ok) return
+                const collections = await res.json()
+                // collections is array of objects: { name, suggestedRole }
+                collections.forEach(c => {
+                    if (c.suggestedRole && (c.suggestedRole === 'teaching' || c.suggestedRole === 'non-teaching')) {
+                        if (!collectionMap[c.suggestedRole]) collectionMap[c.suggestedRole] = c.name
+                    } else {
+                        const lc = c.name.toLowerCase()
+                        if (!collectionMap.teaching && (lc.includes('faculty') || lc.includes('teach') || lc.includes('prof'))) collectionMap.teaching = c.name
+                        if (!collectionMap['non-teaching'] && (lc.includes('non') || lc.includes('support') || lc.includes('admin'))) collectionMap['non-teaching'] = c.name
+                    }
+                })
+                console.log('collectionMap', collectionMap)
+                // show mapping in UI
+                const mT = document.getElementById('map-teaching')
+                const mN = document.getElementById('map-non-teaching')
+                if (mT) mT.textContent = collectionMap.teaching || '-'
+                if (mN) mN.textContent = collectionMap['non-teaching'] || '-'
+            } catch (err) {
+                console.error('Failed to load collections', err)
+            }
+        }
+
+        // initialize collection mapping
+        initCollections()
+
+        // optional: set teaching as default selection
+        // handleSelection('teaching')
+    </script>
+</body>
+
+</html>
